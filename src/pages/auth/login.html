@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar — Finanly</title>
+
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body>
+
+  <div class="auth-shell">
+    <div class="auth-card card p-4">
+      <div class="auth-logo mb-3">Finanly</div>
+      <p class="auth-subtitle">Entre para ver seu painel financeiro.</p>
+
+      <div id="error-box" class="auth-error d-none" role="alert"></div>
+
+      <form id="login-form" novalidate>
+        <div class="mb-3">
+          <label for="email" class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="email" required autocomplete="email" />
+        </div>
+
+        <div class="mb-3">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" class="form-control" id="password" required autocomplete="current-password" />
+        </div>
+
+        <div class="d-flex justify-content-end mb-4">
+          <a href="forgot-password.html" class="small">Esqueci minha senha</a>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-finanly-primary w-100">
+          Entrar
+        </button>
+      </form>
+
+      <div class="auth-footer-link">
+        Ainda não tem conta? <a href="signup.html">Criar conta</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { signIn } from '/src/services/auth.service.js';
+    import { redirectIfAuthenticated } from '/src/router/route-guard.js';
+
+    // Se já estiver logado, manda direto para o dashboard.
+    redirectIfAuthenticated();
+
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('error-box');
+    const submitBtn = document.getElementById('submit-btn');
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove('d-none');
+    }
+
+    function hideError() {
+      errorBox.classList.add('d-none');
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.textContent = isLoading ? 'Entrando...' : 'Entrar';
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideError();
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      setLoading(true);
+      const { data, error } = await signIn(email, password);
+      setLoading(false);
+
+      if (error) {
+        showError(error);
+        return;
+      }
+
+      // Honra ?redirect=... se o usuário foi enviado para cá pelo route-guard.
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect');
+      window.location.href = redirect || '/src/pages/dashboard/index.html';
+    });
+  </script>
+</body>
+</html>

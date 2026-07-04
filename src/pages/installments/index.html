@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parcelamentos — Finanly</title>
+
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/pages/installments/installments.css" />
+</head>
+<body>
+
+<div id="app">
+  <main class="main-content">
+
+    <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="page-title">Parcelamentos</h1>
+        <p class="page-subtitle">Acompanhe compras parceladas e o cronograma de pagamentos.</p>
+      </div>
+    </div>
+
+    <div class="inst-toolbar">
+      <button id="btn-new" class="btn btn-finanly-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Novo parcelamento
+      </button>
+    </div>
+
+    <div class="inst-list" id="inst-list">
+      <!-- preenchido via JS -->
+    </div>
+
+  </main>
+</div>
+
+<!-- ================================================================
+     MODAL: Novo parcelamento
+     ================================================================ -->
+<div class="modal fade txn-modal" id="inst-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title" id="inst-modal-title">Novo parcelamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modal-error" class="auth-error d-none mb-3"></div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Descrição <span class="text-danger">*</span></label>
+            <input type="text" id="f-description" class="form-control"
+              placeholder="Ex: Notebook Dell" required />
+          </div>
+
+          <div class="col-6">
+            <label class="form-label">Valor total <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-total-amount" class="form-control"
+                placeholder="0,00" min="0.01" step="0.01" required />
+            </div>
+          </div>
+
+          <div class="col-6">
+            <label class="form-label">Nº de parcelas <span class="text-danger">*</span></label>
+            <input type="number" id="f-installments-count" class="form-control"
+              placeholder="Ex: 12" min="1" max="120" step="1" required />
+          </div>
+
+          <div class="col-12" id="preview-row" style="display:none;">
+            <div class="card p-3" style="background:var(--color-bg);">
+              <span class="small text-muted">Parcela estimada: </span>
+              <span class="money fw-semibold" id="preview-amount"></span>
+              <span class="small text-muted"> /mês</span>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Data da compra <span class="text-danger">*</span></label>
+            <input type="date" id="f-purchase-date" class="form-control" required />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Categoria</label>
+            <select id="f-category" class="form-select">
+              <option value="">Sem categoria</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Observação</label>
+            <textarea id="f-notes" class="form-control" rows="2" placeholder="Opcional…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save" class="btn btn-sm btn-finanly-primary">Salvar</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal de edição (campos limitados — ver nota no service) -->
+<div class="modal fade txn-modal" id="edit-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar parcelamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-error mb-3" style="background:var(--color-warning-soft);color:var(--color-warning);">
+          <i class="bi bi-info-circle me-1"></i>
+          Valor e nº de parcelas não podem ser alterados após a criação. Para isso, exclua e recrie o parcelamento.
+        </div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Descrição</label>
+            <input type="text" id="e-description" class="form-control" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Categoria</label>
+            <select id="e-category" class="form-select">
+              <option value="">Sem categoria</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Observação</label>
+            <textarea id="e-notes" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save-edit" class="btn btn-sm btn-finanly-primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmação de exclusão -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-trash3 mb-3 d-block" style="font-size:28px;color:var(--color-danger);"></i>
+        <p class="fw-semibold mb-1">Excluir parcelamento?</p>
+        <p class="text-muted small mb-4">Todas as parcelas associadas serão removidas. Esta ação não pode ser desfeita.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-danger" id="btn-confirm-delete">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+
+<script type="module">
+  import { requireAuth } from '/src/router/route-guard.js';
+  import { initSidebar } from '/src/components/sidebar/sidebar.js';
+  import { formatCurrency, formatDate, todayISO } from '/src/utils/formatters.js';
+  import { getCategories } from '/src/services/transactions.service.js';
+  import {
+    listInstallments, createInstallment, updateInstallment,
+    deleteInstallment, setPaymentStatus,
+  } from '/src/services/installment.service.js';
+
+  await requireAuth();
+  initSidebar();
+
+  // ---- Estado ----
+  let installments = [];
+  let categories = [];
+  let expandedIds = new Set();
+  let editingId = null;
+  let deletingId = null;
+
+  const bsNewModal    = new bootstrap.Modal(document.getElementById('inst-modal'));
+  const bsEditModal   = new bootstrap.Modal(document.getElementById('edit-modal'));
+  const bsDeleteModal = new bootstrap.Modal(document.getElementById('delete-modal'));
+
+  const listEl = document.getElementById('inst-list');
+
+  // ---- Carga inicial ----
+  await loadCategories();
+  await load();
+
+  document.getElementById('btn-new').addEventListener('click', openNewModal);
+  document.getElementById('btn-save').addEventListener('click', save);
+  document.getElementById('btn-save-edit').addEventListener('click', saveEdit);
+  document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
+
+  // Preview da parcela estimada enquanto digita
+  ['f-total-amount', 'f-installments-count'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+
+  function updatePreview() {
+    const total = parseFloat(document.getElementById('f-total-amount').value);
+    const count = parseInt(document.getElementById('f-installments-count').value, 10);
+    const row = document.getElementById('preview-row');
+
+    if (total > 0 && count > 0) {
+      const perMonth = total / count;
+      document.getElementById('preview-amount').textContent = formatCurrency(perMonth);
+      row.style.display = 'block';
+    } else {
+      row.style.display = 'none';
+    }
+  }
+
+  // ================================================================
+  // Funções principais
+  // ================================================================
+
+  async function load() {
+    listEl.innerHTML = [1, 2, 3].map(() => `<div class="skeleton" style="height:72px;border-radius:8px;"></div>`).join('');
+
+    const { data, error } = await listInstallments();
+    if (error) {
+      listEl.innerHTML = `<div class="card p-4 text-center text-muted">
+        <i class="bi bi-exclamation-circle d-block mb-2" style="font-size:22px;"></i>
+        Erro ao carregar dados. <a href="#" onclick="location.reload()">Tentar novamente</a>
+      </div>`;
+      return;
+    }
+
+    installments = data;
+    render();
+  }
+
+  async function loadCategories() {
+    const { data } = await getCategories('expense');
+    categories = data;
+    const opts = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    document.getElementById('f-category').innerHTML = '<option value="">Sem categoria</option>' + opts;
+    document.getElementById('e-category').innerHTML = '<option value="">Sem categoria</option>' + opts;
+  }
+
+  function openNewModal() {
+    document.getElementById('f-description').value = '';
+    document.getElementById('f-total-amount').value = '';
+    document.getElementById('f-installments-count').value = '';
+    document.getElementById('f-purchase-date').value = todayISO();
+    document.getElementById('f-category').value = '';
+    document.getElementById('f-notes').value = '';
+    document.getElementById('preview-row').style.display = 'none';
+    document.getElementById('modal-error').classList.add('d-none');
+    bsNewModal.show();
+    setTimeout(() => document.getElementById('f-description').focus(), 200);
+  }
+
+  async function save() {
+    const description = document.getElementById('f-description').value.trim();
+    const total_amount = parseFloat(document.getElementById('f-total-amount').value);
+    const installments_count = parseInt(document.getElementById('f-installments-count').value, 10);
+    const purchase_date = document.getElementById('f-purchase-date').value;
+    const category_id = document.getElementById('f-category').value || null;
+    const notes = document.getElementById('f-notes').value.trim();
+
+    const errBox = document.getElementById('modal-error');
+    errBox.classList.add('d-none');
+
+    if (!description) return showErr('Informe uma descrição.');
+    if (!total_amount || total_amount <= 0) return showErr('Informe um valor total válido.');
+    if (!installments_count || installments_count <= 0) return showErr('Informe o número de parcelas.');
+    if (!purchase_date) return showErr('Informe a data da compra.');
+
+    function showErr(msg) {
+      errBox.textContent = msg;
+      errBox.classList.remove('d-none');
+    }
+
+    const btn = document.getElementById('btn-save');
+    btn.disabled = true;
+    btn.textContent = 'Salvando…';
+
+    const { error } = await createInstallment({
+      description, total_amount, installments_count, purchase_date, category_id, notes,
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Salvar';
+
+    if (error) return showErr('Não foi possível salvar. Tente novamente.');
+
+    bsNewModal.hide();
+    load();
+  }
+
+  function openEditModal(inst) {
+    editingId = inst.id;
+    document.getElementById('e-description').value = inst.description;
+    document.getElementById('e-category').value = inst.categories?.id ?? '';
+    document.getElementById('e-notes').value = inst.notes ?? '';
+    bsEditModal.show();
+  }
+
+  async function saveEdit() {
+    const description = document.getElementById('e-description').value.trim();
+    const category_id = document.getElementById('e-category').value || null;
+    const notes = document.getElementById('e-notes').value.trim();
+
+    if (!description) return;
+
+    const btn = document.getElementById('btn-save-edit');
+    btn.disabled = true;
+    btn.textContent = 'Salvando…';
+
+    await updateInstallment(editingId, { description, category_id, notes });
+
+    btn.disabled = false;
+    btn.textContent = 'Salvar';
+
+    bsEditModal.hide();
+    load();
+  }
+
+  function confirmDeleteOpen(id) {
+    deletingId = id;
+    bsDeleteModal.show();
+  }
+
+  async function confirmDelete() {
+    if (!deletingId) return;
+    const btn = document.getElementById('btn-confirm-delete');
+    btn.disabled = true;
+    btn.textContent = 'Excluindo…';
+
+    await deleteInstallment(deletingId);
+
+    btn.disabled = false;
+    btn.textContent = 'Excluir';
+    bsDeleteModal.hide();
+    load();
+  }
+
+  async function togglePayment(paymentId, currentStatus) {
+    const newStatus = currentStatus === 'paid' ? 'pending' : 'paid';
+    await setPaymentStatus(paymentId, newStatus);
+    load(); // recarrega para refletir o novo progresso no card
+  }
+
+  // ================================================================
+  // Renderização
+  // ================================================================
+
+  function render() {
+    if (!installments.length) {
+      listEl.innerHTML = `
+        <div class="card empty-state py-5">
+          <i class="bi bi-credit-card empty-state-icon"></i>
+          <p class="empty-state-title">Nenhum parcelamento cadastrado</p>
+          <p class="small">Use o botão acima para adicionar uma compra parcelada.</p>
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = installments.map(inst => renderCard(inst)).join('');
+
+    // Eventos: expandir/colapsar
+    listEl.querySelectorAll('.inst-card-header').forEach(header => {
+      header.addEventListener('click', (e) => {
+        if (e.target.closest('.inst-card-actions')) return; // não expande ao clicar nos botões
+        const id = header.closest('.inst-card').dataset.id;
+        expandedIds.has(id) ? expandedIds.delete(id) : expandedIds.add(id);
+        render();
+      });
+    });
+
+    // Eventos: editar / excluir
+    listEl.querySelectorAll('.inst-edit-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const inst = installments.find(i => i.id === btn.dataset.id);
+        openEditModal(inst);
+      });
+    });
+    listEl.querySelectorAll('.inst-delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        confirmDeleteOpen(btn.dataset.id);
+      });
+    });
+
+    // Eventos: marcar parcela como paga
+    listEl.querySelectorAll('.inst-pay-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePayment(btn.dataset.paymentId, btn.dataset.status);
+      });
+    });
+  }
+
+  function renderCard(inst) {
+    const isExpanded = expandedIds.has(inst.id);
+    const statusBadge = inst.isComplete
+      ? `<span class="inst-status-badge inst-status-complete"><i class="bi bi-check-circle"></i> Quitado</span>`
+      : inst.overdue > 0
+        ? `<span class="inst-status-badge inst-status-overdue"><i class="bi bi-exclamation-circle"></i> ${inst.overdue} em atraso</span>`
+        : `<span class="inst-status-badge inst-status-active">Ativo</span>`;
+
+    const catLabel = inst.categories
+      ? `<span class="text-muted">· ${inst.categories.name}</span>`
+      : '';
+
+    return `
+      <div class="card inst-card ${isExpanded ? 'expanded' : ''}" data-id="${inst.id}">
+        <div class="inst-card-header">
+          <i class="bi bi-chevron-down inst-card-chevron"></i>
+
+          <div class="inst-card-main">
+            <div class="inst-card-title">
+              ${escHtml(inst.description)} ${statusBadge}
+            </div>
+            <div class="inst-card-meta">
+              Comprado em ${formatDate(inst.purchase_date)} ${catLabel}
+            </div>
+          </div>
+
+          <div class="inst-card-progress-wrap">
+            <div class="inst-card-progress-label">
+              <span>${inst.paid}/${inst.total} parcelas</span>
+              <span>${inst.progress}%</span>
+            </div>
+            <div class="progress" style="height:5px;border-radius:3px;">
+              <div class="progress-bar" style="width:${inst.progress}%;background:var(--color-accent);"></div>
+            </div>
+          </div>
+
+          <div class="inst-card-amount">
+            <div class="total">${formatCurrency(inst.total_amount)}</div>
+            <div class="per-month">${inst.nextPending ? formatCurrency(inst.nextPending.amount) + '/mês' : 'quitado'}</div>
+          </div>
+
+          <div class="inst-card-actions">
+            <button class="txn-action-btn inst-edit-btn" data-id="${inst.id}" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="txn-action-btn delete inst-delete-btn" data-id="${inst.id}" title="Excluir">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="inst-card-body">
+          <table class="inst-payments-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Vencimento</th>
+                <th>Valor</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${inst.payments.map(p => renderPaymentRow(p)).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function renderPaymentRow(p) {
+    const statusConfig = {
+      paid:    { icon: 'bi-check-circle-fill',     label: 'Paga' },
+      pending: { icon: 'bi-circle',                label: 'Pendente' },
+      overdue: { icon: 'bi-exclamation-circle-fill', label: 'Atrasada' },
+    }[p.status];
+
+    return `
+      <tr>
+        <td class="inst-payment-number">${p.installment_number}</td>
+        <td>${formatDate(p.due_date)}</td>
+        <td class="inst-payment-amount">${formatCurrency(Number(p.amount))}</td>
+        <td>
+          <span class="inst-payment-status ${p.status}">
+            <i class="bi ${statusConfig.icon}"></i> ${statusConfig.label}
+          </span>
+        </td>
+        <td style="text-align:right;">
+          <button class="inst-pay-toggle ${p.status === 'paid' ? 'is-paid' : ''}"
+            data-payment-id="${p.id}" data-status="${p.status}">
+            ${p.status === 'paid' ? '<i class="bi bi-arrow-counterclockwise"></i> Desfazer' : 'Marcar como paga'}
+          </button>
+        </td>
+      </tr>`;
+  }
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

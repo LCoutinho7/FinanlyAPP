@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receitas & Despesas — Finanly</title>
+
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/pages/incomes/transactions.css" />
+</head>
+<body>
+
+<div id="app">
+  <main class="main-content">
+
+    <div class="page-header">
+      <h1 class="page-title">Receitas & Despesas</h1>
+      <p class="page-subtitle">Gerencie todas as suas entradas e saídas.</p>
+    </div>
+
+    <!-- Abas -->
+    <div class="txn-tabs" role="tablist">
+      <button class="txn-tab active" data-tab="income" role="tab">
+        <i class="bi bi-arrow-down-circle me-1"></i> Receitas
+      </button>
+      <button class="txn-tab" data-tab="expense" role="tab">
+        <i class="bi bi-arrow-up-circle me-1"></i> Despesas
+      </button>
+    </div>
+
+    <!-- Toolbar: filtros + botão novo -->
+    <div class="txn-toolbar">
+      <input type="search" id="txn-search" class="form-control txn-search"
+        placeholder="Buscar…" autocomplete="off" />
+
+      <div class="txn-filters">
+        <input type="date" id="filter-start" class="form-control form-control-sm"
+          style="width:140px;" title="Data inicial" />
+        <input type="date" id="filter-end" class="form-control form-control-sm"
+          style="width:140px;" title="Data final" />
+        <select id="filter-category" class="form-select form-select-sm" style="width:160px;">
+          <option value="">Todas as categorias</option>
+        </select>
+      </div>
+
+      <div class="txn-actions">
+        <button id="btn-new" class="btn btn-finanly-primary btn-sm">
+          <i class="bi bi-plus-lg me-1"></i> Nova entrada
+        </button>
+      </div>
+    </div>
+
+    <!-- Resumo do período filtrado -->
+    <div class="txn-summary" id="txn-summary"></div>
+
+    <!-- Tabela -->
+    <div class="card">
+      <div class="txn-table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th class="hide-mobile">Categoria</th>
+              <th class="hide-mobile">Data</th>
+              <th style="text-align:right;">Valor</th>
+              <th style="width:80px;"></th>
+            </tr>
+          </thead>
+          <tbody id="txn-tbody">
+            <!-- preenchido via JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ================================================================
+     MODAL: Adicionar / Editar transação
+     ================================================================ -->
+<div class="modal fade txn-modal" id="txn-modal" tabindex="-1" aria-labelledby="txn-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title" id="txn-modal-title">Nova receita</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modal-error" class="auth-error d-none mb-3"></div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Descrição <span class="text-danger">*</span></label>
+            <input type="text" id="f-description" class="form-control"
+              placeholder="Ex: Salário de julho" required />
+          </div>
+
+          <div class="col-6">
+            <label class="form-label">Valor <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-amount" class="form-control"
+                placeholder="0,00" min="0.01" step="0.01" required />
+            </div>
+          </div>
+
+          <div class="col-6">
+            <label class="form-label">Data <span class="text-danger">*</span></label>
+            <input type="date" id="f-date" class="form-control" required />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Categoria</label>
+            <select id="f-category" class="form-select">
+              <option value="">Sem categoria</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="f-recurring" />
+              <label class="form-check-label" for="f-recurring">Receita recorrente</label>
+            </div>
+          </div>
+
+          <div class="col-12 d-none" id="f-recurrence-group">
+            <label class="form-label">Repetir</label>
+            <select id="f-recurrence-interval" class="form-select">
+              <option value="weekly">Semanalmente</option>
+              <option value="monthly" selected>Mensalmente</option>
+              <option value="yearly">Anualmente</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Observação</label>
+            <textarea id="f-notes" class="form-control" rows="2"
+              placeholder="Opcional…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary"
+          data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save" class="btn btn-sm btn-finanly-primary">
+          Salvar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmação de exclusão -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-trash3 mb-3 d-block" style="font-size:28px;color:var(--color-danger);"></i>
+        <p class="fw-semibold mb-1">Excluir registro?</p>
+        <p class="text-muted small mb-4">Esta ação não pode ser desfeita.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-danger" id="btn-confirm-delete">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+
+<script type="module">
+  import { requireAuth }         from '/src/router/route-guard.js';
+  import { initSidebar }         from '/src/components/sidebar/sidebar.js';
+  import { formatCurrency, formatDate, todayISO } from '/src/utils/formatters.js';
+  import {
+    listTransactions, createTransaction, updateTransaction,
+    deleteTransaction, getCategories,
+  } from '/src/services/transactions.service.js';
+
+  await requireAuth();
+  initSidebar();
+
+  // ---- Estado da tela ----
+  // Se a URL for /expenses/, começa na aba de despesas
+  let currentType = window.location.pathname.includes('/expenses/') ? 'expense' : 'income';        // 'income' | 'expense'
+  let currentRows = [];              // dados carregados da última query
+  let categories  = [];              // categorias do tipo atual
+  let editingId   = null;            // id da linha sendo editada (null = nova)
+  let deletingId  = null;            // id pendente de exclusão
+
+  const bsModal       = new bootstrap.Modal(document.getElementById('txn-modal'));
+  const bsDeleteModal = new bootstrap.Modal(document.getElementById('delete-modal'));
+
+  // ---- Referências DOM ----
+  const tbody         = document.getElementById('txn-tbody');
+  const summaryEl     = document.getElementById('txn-summary');
+  const btnNew        = document.getElementById('btn-new');
+  const btnSave       = document.getElementById('btn-save');
+  const btnConfirmDel = document.getElementById('btn-confirm-delete');
+  const filterCatEl   = document.getElementById('filter-category');
+  const fCategoryEl   = document.getElementById('f-category');
+  const fRecurringEl  = document.getElementById('f-recurring');
+  const fRecurrenceGr = document.getElementById('f-recurrence-group');
+  const fRecurrLbl    = document.querySelector('label[for="f-recurring"]');
+  const modalTitle    = document.getElementById('txn-modal-title');
+  const modalError    = document.getElementById('modal-error');
+
+  // ---- Tabs ----
+  document.querySelectorAll('.txn-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.txn-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentType = tab.dataset.tab;
+      refreshCategories();
+      load();
+      updateLabels();
+    });
+  });
+
+  function updateLabels() {
+    const isIncome = currentType === 'income';
+    btnNew.innerHTML = `<i class="bi bi-plus-lg me-1"></i> ${isIncome ? 'Nova receita' : 'Nova despesa'}`;
+    fRecurrLbl.textContent = isIncome ? 'Receita recorrente' : 'Despesa recorrente';
+  }
+
+  // ---- Filtros ----
+  let searchTimer;
+  document.getElementById('txn-search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(load, 350);
+  });
+  document.getElementById('filter-start').addEventListener('change', load);
+  document.getElementById('filter-end').addEventListener('change', load);
+  filterCatEl.addEventListener('change', load);
+
+  // ---- Recorrência toggle ----
+  fRecurringEl.addEventListener('change', () => {
+    fRecurrenceGr.classList.toggle('d-none', !fRecurringEl.checked);
+  });
+
+  // ---- Botão novo ----
+  btnNew.addEventListener('click', () => openModal(null));
+
+  // ---- Salvar ----
+  btnSave.addEventListener('click', save);
+
+  // ---- Confirmar exclusão ----
+  btnConfirmDel.addEventListener('click', async () => {
+    if (!deletingId) return;
+    btnConfirmDel.disabled = true;
+    btnConfirmDel.textContent = 'Excluindo…';
+    const { error } = await deleteTransaction(currentType, deletingId);
+    btnConfirmDel.disabled = false;
+    btnConfirmDel.textContent = 'Excluir';
+    bsDeleteModal.hide();
+    if (!error) load();
+  });
+
+  // Ativa a aba certa visualmente no carregamento
+  document.querySelectorAll('.txn-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === currentType);
+  });
+  updateLabels();
+
+  // ---- Carga inicial ----
+  await refreshCategories();
+  load();
+
+  // ================================================================
+  // Funções principais
+  // ================================================================
+
+  async function load() {
+    setTableLoading(true);
+
+    const filters = {
+      search:     document.getElementById('txn-search').value,
+      startDate:  document.getElementById('filter-start').value,
+      endDate:    document.getElementById('filter-end').value,
+      categoryId: filterCatEl.value,
+    };
+
+    const { data, error } = await listTransactions(currentType, filters);
+
+    if (error) {
+      renderError();
+      return;
+    }
+
+    currentRows = data;
+    renderTable(data);
+    renderSummary(data);
+  }
+
+  async function refreshCategories() {
+    const { data } = await getCategories(currentType);
+    categories = data;
+
+    // Atualiza o select de filtro
+    filterCatEl.innerHTML = '<option value="">Todas as categorias</option>' +
+      categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+    // Atualiza o select do modal
+    fCategoryEl.innerHTML = '<option value="">Sem categoria</option>' +
+      categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  }
+
+  function openModal(row) {
+    editingId = row?.id ?? null;
+    const isIncome = currentType === 'income';
+    const dateField = isIncome ? 'income_date' : 'expense_date';
+
+    modalTitle.textContent = editingId
+      ? (isIncome ? 'Editar receita' : 'Editar despesa')
+      : (isIncome ? 'Nova receita'  : 'Nova despesa');
+
+    // Preenche os campos
+    document.getElementById('f-description').value = row?.description ?? '';
+    document.getElementById('f-amount').value       = row?.amount ?? '';
+    document.getElementById('f-date').value         = row?.[dateField] ?? todayISO();
+    fCategoryEl.value                               = row?.category_id ?? '';
+    fRecurringEl.checked                            = row?.is_recurring ?? false;
+    document.getElementById('f-recurrence-interval').value = row?.recurrence_interval ?? 'monthly';
+    document.getElementById('f-notes').value        = row?.notes ?? '';
+    fRecurrenceGr.classList.toggle('d-none', !fRecurringEl.checked);
+    modalError.classList.add('d-none');
+
+    bsModal.show();
+    setTimeout(() => document.getElementById('f-description').focus(), 200);
+  }
+
+  async function save() {
+    const description = document.getElementById('f-description').value.trim();
+    const amount      = parseFloat(document.getElementById('f-amount').value);
+    const date        = document.getElementById('f-date').value;
+    const category_id = fCategoryEl.value || null;
+    const is_recurring = fRecurringEl.checked;
+    const recurrence_interval = document.getElementById('f-recurrence-interval').value;
+    const notes       = document.getElementById('f-notes').value.trim();
+
+    // Validação
+    if (!description) return showModalError('Informe uma descrição.');
+    if (!amount || amount <= 0) return showModalError('Informe um valor válido.');
+    if (!date) return showModalError('Informe a data.');
+
+    const payload = { description, amount, date, category_id, is_recurring, recurrence_interval, notes };
+
+    btnSave.disabled = true;
+    btnSave.textContent = 'Salvando…';
+
+    const { error } = editingId
+      ? await updateTransaction(currentType, editingId, payload)
+      : await createTransaction(currentType, payload);
+
+    btnSave.disabled = false;
+    btnSave.textContent = 'Salvar';
+
+    if (error) {
+      showModalError('Não foi possível salvar. Tente novamente.');
+      return;
+    }
+
+    bsModal.hide();
+    load();
+  }
+
+  // ================================================================
+  // Renderização
+  // ================================================================
+
+  function renderTable(rows) {
+    if (!rows.length) {
+      tbody.innerHTML = `
+        <tr><td colspan="5">
+          <div class="empty-state py-5">
+            <i class="bi bi-${currentType === 'income' ? 'arrow-down-circle' : 'arrow-up-circle'} empty-state-icon"></i>
+            <p class="empty-state-title">Nenhum registro encontrado</p>
+            <p class="small">Use o botão acima para adicionar.</p>
+          </div>
+        </td></tr>`;
+      return;
+    }
+
+    const isIncome = currentType === 'income';
+    const dateField = isIncome ? 'income_date' : 'expense_date';
+    const amountClass = isIncome ? 'txn-amount-income' : 'txn-amount-expense';
+    const amountPrefix = isIncome ? '+' : '−';
+
+    tbody.innerHTML = rows.map(row => {
+      const cat = row.categories;
+      const catDot = cat?.color
+        ? `<span style="width:8px;height:8px;border-radius:50%;background:${cat.color};display:inline-block;margin-right:5px;"></span>`
+        : '';
+      const catLabel = cat ? `${catDot}${cat.name}` : '<span class="text-muted">—</span>';
+
+      return `
+        <tr data-id="${row.id}">
+          <td>
+            <div class="txn-desc">${escHtml(row.description)}</div>
+            ${row.notes ? `<div class="txn-notes">${escHtml(row.notes)}</div>` : ''}
+            ${row.is_recurring ? `<span class="txn-recurring-badge"><i class="bi bi-arrow-repeat"></i> Recorrente</span>` : ''}
+          </td>
+          <td class="hide-mobile">${catLabel}</td>
+          <td class="hide-mobile" style="color:var(--color-text-muted);white-space:nowrap;">
+            ${formatDate(row[dateField])}
+          </td>
+          <td class="txn-amount ${amountClass}">
+            ${amountPrefix} ${formatCurrency(Number(row.amount))}
+          </td>
+          <td>
+            <div class="txn-row-actions">
+              <button class="txn-action-btn edit" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="txn-action-btn delete" title="Excluir">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    // Delegar eventos de clique nas linhas
+    tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+      const id = tr.dataset.id;
+      const row = rows.find(r => r.id === id);
+
+      tr.querySelector('.edit')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openModal(row);
+      });
+
+      tr.querySelector('.delete')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deletingId = id;
+        bsDeleteModal.show();
+      });
+    });
+  }
+
+  function renderSummary(rows) {
+    const total = rows.reduce((s, r) => s + Number(r.amount), 0);
+    const label = currentType === 'income' ? 'Total de receitas' : 'Total de despesas';
+    summaryEl.innerHTML = `
+      <span class="txn-summary-item">${rows.length} registro${rows.length !== 1 ? 's' : ''}</span>
+      <span class="txn-summary-item">${label}: <strong>${formatCurrency(total)}</strong></span>`;
+  }
+
+  function setTableLoading(on) {
+    if (on) {
+      tbody.innerHTML = [1,2,3,4].map(() => `
+        <tr><td colspan="5"><div class="skeleton" style="height:18px;margin:8px 0;"></div></td></tr>
+      `).join('');
+    }
+  }
+
+  function renderError() {
+    tbody.innerHTML = `
+      <tr><td colspan="5" class="text-center py-4 text-muted">
+        <i class="bi bi-exclamation-circle d-block mb-2" style="font-size:22px;"></i>
+        Erro ao carregar dados.
+        <a href="#" onclick="location.reload()">Tentar novamente</a>
+      </td></tr>`;
+  }
+
+  function showModalError(msg) {
+    modalError.textContent = msg;
+    modalError.classList.remove('d-none');
+  }
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

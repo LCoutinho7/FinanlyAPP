@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configurações — Finanly</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .settings-layout {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: var(--space-6);
+      align-items: start;
+    }
+    .settings-nav {
+      position: sticky;
+      top: var(--space-5);
+    }
+    .settings-nav-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 8px var(--space-3);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--color-text-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .settings-nav-link:hover,
+    .settings-nav-link.active {
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+      text-decoration: none;
+    }
+    .settings-section {
+      display: none;
+    }
+    .settings-section.active {
+      display: block;
+    }
+    .settings-card {
+      padding: var(--space-5) var(--space-6);
+      margin-bottom: var(--space-4);
+    }
+    .settings-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .settings-card-desc {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      margin-bottom: var(--space-5);
+    }
+    .cycle-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+    .cycle-type-option {
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      cursor: pointer;
+      transition: all 0.14s;
+      text-align: center;
+    }
+    .cycle-type-option:hover {
+      border-color: var(--color-accent);
+    }
+    .cycle-type-option.selected {
+      border-color: var(--color-accent);
+      background: var(--color-accent-soft);
+    }
+    .cycle-type-option input[type="radio"] {
+      display: none;
+    }
+    .cycle-type-option .cycle-icon {
+      font-size: 20px;
+      margin-bottom: 6px;
+      color: var(--color-text-muted);
+    }
+    .cycle-type-option.selected .cycle-icon {
+      color: var(--color-accent);
+    }
+    .cycle-type-option .cycle-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+    .cycle-type-option .cycle-desc {
+      font-size: 11px;
+      color: var(--color-text-muted);
+      margin-top: 2px;
+    }
+    .cycle-fields {
+      display: none;
+      padding: var(--space-4);
+      background: var(--color-bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      margin-bottom: var(--space-4);
+    }
+    .cycle-fields.visible {
+      display: block;
+    }
+    .cycle-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--color-border);
+      font-size: 13px;
+    }
+    .cycle-history-item:last-child { border-bottom: none; }
+    .cycle-history-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+      font-weight: 500;
+    }
+    .alert-success {
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      font-size: 13px;
+      margin-bottom: var(--space-4);
+    }
+    @media (max-width: 768px) {
+      .settings-layout {
+        grid-template-columns: 1fr;
+      }
+      .settings-nav {
+        position: static;
+        display: flex;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+        margin-bottom: var(--space-4);
+      }
+      .settings-nav-link {
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <main class="main-content">
+
+    <div class="page-header">
+      <h1 class="page-title">Configurações</h1>
+      <p class="page-subtitle">Personalize sua experiência no Finanly.</p>
+    </div>
+
+    <div class="settings-layout">
+
+      <!-- Nav lateral -->
+      <nav class="settings-nav">
+        <button class="settings-nav-link active" data-section="profile">
+          <i class="bi bi-person"></i> Perfil
+        </button>
+        <button class="settings-nav-link" data-section="cycle">
+          <i class="bi bi-calendar-range"></i> Ciclo financeiro
+        </button>
+        <button class="settings-nav-link" data-section="password">
+          <i class="bi bi-lock"></i> Senha
+        </button>
+      </nav>
+
+      <!-- Conteúdo -->
+      <div>
+
+        <!-- ---- PERFIL ---- -->
+        <section class="settings-section active" id="section-profile">
+          <div class="card settings-card">
+            <div class="settings-card-title">Informações pessoais</div>
+            <div class="settings-card-desc">Seu nome é exibido no dashboard e em relatórios.</div>
+
+            <div id="profile-success" class="alert-success d-none">
+              <i class="bi bi-check-circle me-1"></i> Perfil atualizado com sucesso.
+            </div>
+            <div id="profile-error" class="auth-error d-none"></div>
+
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Nome completo</label>
+                <input type="text" id="p-name" class="form-control" />
+              </div>
+              <div class="col-12">
+                <label class="form-label">E-mail</label>
+                <input type="email" id="p-email" class="form-control" disabled
+                  style="background:var(--color-bg);cursor:not-allowed;" />
+                <div class="form-text">O e-mail não pode ser alterado por aqui.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Moeda</label>
+                <select id="p-currency" class="form-select">
+                  <option value="BRL">R$ — Real brasileiro</option>
+                  <option value="USD">$ — Dólar americano</option>
+                  <option value="EUR">€ — Euro</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <button id="btn-save-profile" class="btn btn-finanly-primary btn-sm">
+                Salvar alterações
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---- CICLO FINANCEIRO ---- -->
+        <section class="settings-section" id="section-cycle">
+          <div class="card settings-card">
+            <div class="settings-card-title">Ciclo financeiro</div>
+            <div class="settings-card-desc">
+              Define o período usado no dashboard para calcular receitas, despesas e saldo.
+              Mudanças valem a partir de hoje — o histórico anterior é preservado.
+            </div>
+
+            <div id="cycle-success" class="alert-success d-none">
+              <i class="bi bi-check-circle me-1"></i> Ciclo financeiro atualizado.
+            </div>
+            <div id="cycle-error" class="auth-error d-none"></div>
+
+            <!-- Seleção de tipo -->
+            <div class="cycle-type-grid">
+              <label class="cycle-type-option" data-type="monthly">
+                <input type="radio" name="cycle-type" value="monthly" />
+                <div class="cycle-icon"><i class="bi bi-calendar-month"></i></div>
+                <div class="cycle-label">Mensal</div>
+                <div class="cycle-desc">Todo mês</div>
+              </label>
+              <label class="cycle-type-option" data-type="biweekly">
+                <input type="radio" name="cycle-type" value="biweekly" />
+                <div class="cycle-icon"><i class="bi bi-calendar2-week"></i></div>
+                <div class="cycle-label">Quinzenal</div>
+                <div class="cycle-desc">2x por mês</div>
+              </label>
+              <label class="cycle-type-option" data-type="weekly">
+                <input type="radio" name="cycle-type" value="weekly" />
+                <div class="cycle-icon"><i class="bi bi-calendar2"></i></div>
+                <div class="cycle-label">Semanal</div>
+                <div class="cycle-desc">Toda semana</div>
+              </label>
+              <label class="cycle-type-option" data-type="custom">
+                <input type="radio" name="cycle-type" value="custom" />
+                <div class="cycle-icon"><i class="bi bi-sliders"></i></div>
+                <div class="cycle-label">Personalizado</div>
+                <div class="cycle-desc">Defina o intervalo</div>
+              </label>
+            </div>
+
+            <!-- Campos adicionais por tipo -->
+            <div class="cycle-fields" id="fields-monthly">
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label class="form-label">Dia do pagamento</label>
+                  <input type="number" id="monthly-payday1" class="form-control"
+                    min="1" max="31" placeholder="Ex: 5" />
+                  <div class="form-text">O ciclo começa neste dia todo mês.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cycle-fields" id="fields-biweekly">
+              <div class="row g-3">
+                <div class="col-6">
+                  <label class="form-label">1º pagamento</label>
+                  <input type="number" id="biweekly-payday1" class="form-control"
+                    min="1" max="31" placeholder="Ex: 5" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label">2º pagamento</label>
+                  <input type="number" id="biweekly-payday2" class="form-control"
+                    min="1" max="31" placeholder="Ex: 20" />
+                </div>
+                <div class="col-12">
+                  <div class="form-text">Os dois dias em que você recebe por mês.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cycle-fields" id="fields-weekly">
+              <div class="form-text mt-1">
+                <i class="bi bi-info-circle me-1"></i>
+                O ciclo semanal começa toda segunda-feira automaticamente.
+              </div>
+            </div>
+
+            <div class="cycle-fields" id="fields-custom">
+              <div class="row g-3">
+                <div class="col-6">
+                  <label class="form-label">Dia de início</label>
+                  <input type="number" id="custom-payday1" class="form-control"
+                    min="1" max="31" placeholder="Ex: 10" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label">Duração (dias)</label>
+                  <input type="number" id="custom-days" class="form-control"
+                    min="1" max="365" placeholder="Ex: 30" />
+                </div>
+                <div class="col-12">
+                  <div class="form-text">O ciclo começa no dia informado e dura a quantidade de dias definida.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <button id="btn-save-cycle" class="btn btn-finanly-primary btn-sm">
+                Salvar ciclo
+              </button>
+            </div>
+          </div>
+
+          <!-- Histórico de ciclos -->
+          <div class="card settings-card">
+            <div class="settings-card-title">Histórico de ciclos</div>
+            <div class="settings-card-desc">Cada alteração de ciclo é registrada. O histórico anterior nunca é perdido.</div>
+            <div id="cycle-history"></div>
+          </div>
+        </section>
+
+        <!-- ---- SENHA ---- -->
+        <section class="settings-section" id="section-password">
+          <div class="card settings-card">
+            <div class="settings-card-title">Alterar senha</div>
+            <div class="settings-card-desc">Escolha uma senha segura com pelo menos 6 caracteres.</div>
+
+            <div id="pwd-success" class="alert-success d-none">
+              <i class="bi bi-check-circle me-1"></i> Senha alterada com sucesso.
+            </div>
+            <div id="pwd-error" class="auth-error d-none"></div>
+
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Nova senha</label>
+                <input type="password" id="pwd-new" class="form-control"
+                  minlength="6" autocomplete="new-password" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Confirmar nova senha</label>
+                <input type="password" id="pwd-confirm" class="form-control"
+                  minlength="6" autocomplete="new-password" />
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <button id="btn-save-password" class="btn btn-finanly-primary btn-sm">
+                Alterar senha
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import { requireAuth }       from '/src/router/route-guard.js';
+  import { initSidebar }       from '/src/components/sidebar/sidebar.js';
+  import { formatDate }        from '/src/utils/formatters.js';
+  import { updatePassword }    from '/src/services/auth.service.js';
+  import {
+    getProfile, updateProfile,
+    getCurrentCycleSettings, getCycleHistory, saveCycleSettings,
+  } from '/src/services/settings.service.js';
+
+  async function init() {
+    await requireAuth();
+    initSidebar();
+
+    // ---- Nav entre seções ----
+    document.querySelectorAll('.settings-nav-link').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.settings-nav-link').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`section-${btn.dataset.section}`).classList.add('active');
+      });
+    });
+
+    // ---- Carrega perfil ----
+    const { data: profile, user } = await getProfile();
+    document.getElementById('p-name').value     = profile?.full_name ?? user?.user_metadata?.full_name ?? '';
+    document.getElementById('p-email').value    = user?.email ?? '';
+    document.getElementById('p-currency').value = profile?.currency ?? 'BRL';
+
+    // ---- Salvar perfil ----
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-save-profile');
+      const successEl = document.getElementById('profile-success');
+      const errorEl   = document.getElementById('profile-error');
+      successEl.classList.add('d-none');
+      errorEl.classList.add('d-none');
+
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      const { error } = await updateProfile({
+        full_name: document.getElementById('p-name').value.trim(),
+        currency:  document.getElementById('p-currency').value,
+      });
+      btn.disabled = false; btn.textContent = 'Salvar alterações';
+
+      if (error) {
+        errorEl.textContent = 'Não foi possível salvar. Tente novamente.';
+        errorEl.classList.remove('d-none');
+      } else {
+        successEl.classList.remove('d-none');
+        setTimeout(() => successEl.classList.add('d-none'), 3000);
+      }
+    });
+
+    // ---- Ciclo financeiro ----
+    const CYCLE_LABELS = {
+      monthly:   'Mensal',
+      biweekly:  'Quinzenal',
+      weekly:    'Semanal',
+      custom:    'Personalizado',
+    };
+
+    let currentCycleType = 'monthly';
+
+    // Carrega configuração vigente
+    const { data: currentCycle } = await getCurrentCycleSettings();
+    if (currentCycle) {
+      selectCycleType(currentCycle.cycle_type);
+      if (currentCycle.payday_1) document.getElementById('monthly-payday1').value   = currentCycle.payday_1;
+      if (currentCycle.payday_1) document.getElementById('biweekly-payday1').value  = currentCycle.payday_1;
+      if (currentCycle.payday_2) document.getElementById('biweekly-payday2').value  = currentCycle.payday_2;
+      if (currentCycle.payday_1) document.getElementById('custom-payday1').value    = currentCycle.payday_1;
+      if (currentCycle.custom_days_length) document.getElementById('custom-days').value = currentCycle.custom_days_length;
+    } else {
+      selectCycleType('monthly');
+    }
+
+    // Eventos de seleção de tipo
+    document.querySelectorAll('.cycle-type-option').forEach(opt => {
+      opt.addEventListener('click', () => selectCycleType(opt.dataset.type));
+    });
+
+    function selectCycleType(type) {
+      currentCycleType = type;
+      document.querySelectorAll('.cycle-type-option').forEach(opt => {
+        opt.classList.toggle('selected', opt.dataset.type === type);
+        opt.querySelector('input[type="radio"]').checked = opt.dataset.type === type;
+      });
+      document.querySelectorAll('.cycle-fields').forEach(f => f.classList.remove('visible'));
+      const fieldsEl = document.getElementById(`fields-${type}`);
+      if (fieldsEl) fieldsEl.classList.add('visible');
+    }
+
+    // Salvar ciclo
+    document.getElementById('btn-save-cycle').addEventListener('click', async () => {
+      const btn       = document.getElementById('btn-save-cycle');
+      const successEl = document.getElementById('cycle-success');
+      const errorEl   = document.getElementById('cycle-error');
+      successEl.classList.add('d-none');
+      errorEl.classList.add('d-none');
+
+      const payload = { cycle_type: currentCycleType };
+
+      if (currentCycleType === 'monthly') {
+        payload.payday_1 = parseInt(document.getElementById('monthly-payday1').value, 10) || 1;
+      } else if (currentCycleType === 'biweekly') {
+        payload.payday_1 = parseInt(document.getElementById('biweekly-payday1').value, 10) || 1;
+        payload.payday_2 = parseInt(document.getElementById('biweekly-payday2').value, 10) || 15;
+      } else if (currentCycleType === 'custom') {
+        payload.payday_1 = parseInt(document.getElementById('custom-payday1').value, 10) || 1;
+        payload.custom_days_length = parseInt(document.getElementById('custom-days').value, 10) || 30;
+      }
+
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      const { error } = await saveCycleSettings(payload);
+      btn.disabled = false; btn.textContent = 'Salvar ciclo';
+
+      // error é null ou string — nunca objeto (tratado no service)
+      if (error) {
+        errorEl.textContent = typeof error === 'string' ? error : 'Não foi possível salvar. Tente novamente.';
+        errorEl.classList.remove('d-none');
+      } else {
+        errorEl.classList.add('d-none');
+        successEl.classList.remove('d-none');
+        setTimeout(() => successEl.classList.add('d-none'), 3000);
+        loadCycleHistory();
+      }
+    });
+
+    // Histórico de ciclos
+    async function loadCycleHistory() {
+      const { data } = await getCycleHistory();
+      const el = document.getElementById('cycle-history');
+
+      if (!data.length) {
+        el.innerHTML = `<p class="text-muted small">Nenhuma configuração salva ainda.</p>`;
+        return;
+      }
+
+      el.innerHTML = data.map((c, i) => `
+        <div class="cycle-history-item">
+          <div>
+            <span class="fw-medium">${CYCLE_LABELS[c.cycle_type]}</span>
+            ${c.payday_1 ? `<span class="text-muted"> · Dia ${c.payday_1}${c.payday_2 ? ` e ${c.payday_2}` : ''}</span>` : ''}
+            ${c.custom_days_length ? `<span class="text-muted"> · ${c.custom_days_length} dias</span>` : ''}
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">${formatDate(c.valid_from)}</span>
+            ${i === 0 ? `<span class="cycle-history-badge">Vigente</span>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    loadCycleHistory();
+
+    // ---- Senha ----
+    document.getElementById('btn-save-password').addEventListener('click', async () => {
+      const btn       = document.getElementById('btn-save-password');
+      const successEl = document.getElementById('pwd-success');
+      const errorEl   = document.getElementById('pwd-error');
+      successEl.classList.add('d-none');
+      errorEl.classList.add('d-none');
+
+      const newPwd     = document.getElementById('pwd-new').value;
+      const confirmPwd = document.getElementById('pwd-confirm').value;
+
+      if (newPwd.length < 6) {
+        errorEl.textContent = 'A senha deve ter no mínimo 6 caracteres.';
+        errorEl.classList.remove('d-none');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        errorEl.textContent = 'As senhas não coincidem.';
+        errorEl.classList.remove('d-none');
+        return;
+      }
+
+      btn.disabled = true; btn.textContent = 'Alterando…';
+      const { error } = await updatePassword(newPwd);
+      btn.disabled = false; btn.textContent = 'Alterar senha';
+
+      if (error) {
+        errorEl.textContent = error;
+        errorEl.classList.remove('d-none');
+      } else {
+        document.getElementById('pwd-new').value     = '';
+        document.getElementById('pwd-confirm').value = '';
+        successEl.classList.remove('d-none');
+        setTimeout(() => successEl.classList.add('d-none'), 3000);
+      }
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>

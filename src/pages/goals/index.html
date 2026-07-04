@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metas — Finanly</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); }
+    .goal-card { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+    .goal-card-title { font-weight: 600; font-size: 15px; }
+    .goal-card-desc { font-size: 13px; color: var(--color-text-muted); margin-top: -8px; }
+    .goal-amounts { display: flex; justify-content: space-between; font-size: 13px; }
+    .goal-main-value { font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .goal-target { font-size: 12px; color: var(--color-text-muted); }
+    .goal-meta { font-size: 12px; color: var(--color-text-muted); display: flex; gap: var(--space-4); flex-wrap: wrap; }
+    .goal-card-footer { display: flex; gap: var(--space-2); margin-top: auto; padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+    .goal-completed-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 99px; }
+    .contrib-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-border); font-size: 13px; }
+    .contrib-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <main class="main-content">
+    <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="page-title">Metas financeiras</h1>
+        <p class="page-subtitle">Defina objetivos e acompanhe seu progresso.</p>
+      </div>
+      <button id="btn-new" class="btn btn-finanly-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Nova meta
+      </button>
+    </div>
+    <div class="goal-grid" id="goal-grid"></div>
+  </main>
+</div>
+
+<!-- Modal: criar/editar meta -->
+<div class="modal fade txn-modal" id="goal-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="goal-modal-title">Nova meta</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="goal-modal-error" class="auth-error d-none mb-3"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Nome <span class="text-danger">*</span></label>
+            <input type="text" id="f-name" class="form-control" placeholder="Ex: Reserva de emergência" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Descrição</label>
+            <input type="text" id="f-description" class="form-control" placeholder="Opcional" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Valor objetivo <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-target" class="form-control" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Aporte mensal</label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-monthly" class="form-control" min="0" step="0.01" placeholder="0,00" />
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Data alvo</label>
+            <input type="date" id="f-target-date" class="form-control" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save-goal" class="btn btn-sm btn-finanly-primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: adicionar aporte -->
+<div class="modal fade txn-modal" id="contrib-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Registrar aporte</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="contrib-modal-error" class="auth-error d-none mb-3"></div>
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label">Valor <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="c-amount" class="form-control" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Data</label>
+            <input type="date" id="c-date" class="form-control" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Observação</label>
+            <input type="text" id="c-notes" class="form-control" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="mt-4" id="contrib-list-wrap" style="display:none;">
+          <p class="fw-semibold mb-2" style="font-size:13px;">Histórico de aportes</p>
+          <div id="contrib-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+        <button type="button" id="btn-save-contrib" class="btn btn-sm btn-finanly-primary">Registrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmação exclusão -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-trash3 mb-3 d-block" style="font-size:28px;color:var(--color-danger);"></i>
+        <p class="fw-semibold mb-1">Excluir meta?</p>
+        <p class="text-muted small mb-4">Todos os aportes serão removidos.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-danger" id="btn-confirm-delete">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import { requireAuth } from '/src/router/route-guard.js';
+  import { initSidebar } from '/src/components/sidebar/sidebar.js';
+  import { formatCurrency, formatDate, todayISO } from '/src/utils/formatters.js';
+  import { listGoals, createGoal, updateGoal, deleteGoal, addContribution, deleteContribution } from '/src/services/goal.service.js';
+
+  async function init() {
+    await requireAuth();
+    initSidebar();
+
+    let goals = [];
+    let editingId = null;
+    let deletingId = null;
+    let contribGoalId = null;
+
+    const bsGoalModal   = new bootstrap.Modal(document.getElementById('goal-modal'));
+    const bsContribModal = new bootstrap.Modal(document.getElementById('contrib-modal'));
+    const bsDeleteModal  = new bootstrap.Modal(document.getElementById('delete-modal'));
+
+    document.getElementById('btn-new').addEventListener('click', () => openGoalModal(null));
+    document.getElementById('btn-save-goal').addEventListener('click', saveGoal);
+    document.getElementById('btn-save-contrib').addEventListener('click', saveContrib);
+    document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
+
+    await load();
+
+    async function load() {
+      const grid = document.getElementById('goal-grid');
+      grid.innerHTML = `<div class="skeleton" style="height:180px;border-radius:8px;"></div>`.repeat(3);
+      const { data } = await listGoals();
+      goals = data;
+      render();
+    }
+
+    function render() {
+      const grid = document.getElementById('goal-grid');
+      if (!goals.length) {
+        grid.innerHTML = `<div class="card empty-state py-5" style="grid-column:1/-1">
+          <i class="bi bi-bullseye empty-state-icon"></i>
+          <p class="empty-state-title">Nenhuma meta cadastrada</p>
+          <p class="small">Defina um objetivo financeiro para começar.</p>
+        </div>`;
+        return;
+      }
+      grid.innerHTML = goals.map(g => `
+        <div class="card goal-card">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="goal-card-title">${esc(g.name)}</div>
+            ${g.is_completed ? `<span class="goal-completed-badge"><i class="bi bi-check-circle-fill"></i> Concluída</span>` : ''}
+          </div>
+          ${g.description ? `<p class="goal-card-desc">${esc(g.description)}</p>` : ''}
+
+          <div>
+            <div class="goal-main-value money-positive">${formatCurrency(g.current_amount)}</div>
+            <div class="goal-target">de ${formatCurrency(g.target_amount)}</div>
+          </div>
+
+          <div>
+            <div class="d-flex justify-content-between mb-1" style="font-size:12px;">
+              <span class="text-muted">${g.pct}% concluído</span>
+              <span class="text-muted">faltam ${formatCurrency(g.remaining)}</span>
+            </div>
+            <div class="progress" style="height:6px;border-radius:3px;">
+              <div class="progress-bar" style="width:${g.pct}%;background:var(--color-accent);border-radius:3px;"></div>
+            </div>
+          </div>
+
+          <div class="goal-meta">
+            ${g.monthly_contribution ? `<span><i class="bi bi-arrow-repeat me-1"></i>${formatCurrency(g.monthly_contribution)}/mês</span>` : ''}
+            ${g.monthsLeft ? `<span><i class="bi bi-calendar3 me-1"></i>~${g.monthsLeft} meses</span>` : ''}
+            ${g.target_date ? `<span><i class="bi bi-flag me-1"></i>${formatDate(g.target_date)}</span>` : ''}
+          </div>
+
+          <div class="goal-card-footer">
+            <button class="btn btn-sm btn-finanly-primary flex-grow-1 contrib-btn" data-id="${g.id}">
+              <i class="bi bi-plus me-1"></i> Aportar
+            </button>
+            <button class="btn btn-sm btn-outline-secondary edit-btn" data-id="${g.id}" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary delete-btn" data-id="${g.id}" title="Excluir">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>`).join('');
+
+      grid.querySelectorAll('.contrib-btn').forEach(btn => btn.addEventListener('click', () => openContribModal(btn.dataset.id)));
+      grid.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => openGoalModal(goals.find(g => g.id === btn.dataset.id))));
+      grid.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', () => { deletingId = btn.dataset.id; bsDeleteModal.show(); }));
+    }
+
+    function openGoalModal(goal) {
+      editingId = goal?.id ?? null;
+      document.getElementById('goal-modal-title').textContent = editingId ? 'Editar meta' : 'Nova meta';
+      document.getElementById('f-name').value        = goal?.name ?? '';
+      document.getElementById('f-description').value = goal?.description ?? '';
+      document.getElementById('f-target').value      = goal?.target_amount ?? '';
+      document.getElementById('f-monthly').value     = goal?.monthly_contribution ?? '';
+      document.getElementById('f-target-date').value = goal?.target_date ?? '';
+      document.getElementById('goal-modal-error').classList.add('d-none');
+      bsGoalModal.show();
+    }
+
+    async function saveGoal() {
+      const name    = document.getElementById('f-name').value.trim();
+      const target  = parseFloat(document.getElementById('f-target').value);
+      const errBox  = document.getElementById('goal-modal-error');
+      if (!name) { errBox.textContent = 'Informe o nome da meta.'; errBox.classList.remove('d-none'); return; }
+      if (!target || target <= 0) { errBox.textContent = 'Informe um valor objetivo válido.'; errBox.classList.remove('d-none'); return; }
+
+      const payload = {
+        name,
+        description: document.getElementById('f-description').value.trim(),
+        target_amount: target,
+        monthly_contribution: parseFloat(document.getElementById('f-monthly').value) || null,
+        target_date: document.getElementById('f-target-date').value || null,
+      };
+
+      const btn = document.getElementById('btn-save-goal');
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      editingId ? await updateGoal(editingId, payload) : await createGoal(payload);
+      btn.disabled = false; btn.textContent = 'Salvar';
+      bsGoalModal.hide();
+      load();
+    }
+
+    function openContribModal(goalId) {
+      contribGoalId = goalId;
+      document.getElementById('c-amount').value = '';
+      document.getElementById('c-date').value = todayISO();
+      document.getElementById('c-notes').value = '';
+      document.getElementById('contrib-modal-error').classList.add('d-none');
+
+      const goal = goals.find(g => g.id === goalId);
+      const listWrap = document.getElementById('contrib-list-wrap');
+      const listEl   = document.getElementById('contrib-list');
+
+      if (goal?.contributions?.length) {
+        listWrap.style.display = 'block';
+        listEl.innerHTML = goal.contributions.map(c => `
+          <div class="contrib-row">
+            <span>${formatDate(c.contribution_date)}${c.notes ? ` · ${esc(c.notes)}` : ''}</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="money money-positive fw-semibold">${formatCurrency(c.amount)}</span>
+              <button class="txn-action-btn delete del-contrib-btn" data-id="${c.id}" title="Remover">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </div>`).join('');
+
+        listEl.querySelectorAll('.del-contrib-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await deleteContribution(btn.dataset.id);
+            bsContribModal.hide();
+            load();
+          });
+        });
+      } else {
+        listWrap.style.display = 'none';
+      }
+      bsContribModal.show();
+    }
+
+    async function saveContrib() {
+      const amount = parseFloat(document.getElementById('c-amount').value);
+      const errBox = document.getElementById('contrib-modal-error');
+      if (!amount || amount <= 0) { errBox.textContent = 'Informe um valor válido.'; errBox.classList.remove('d-none'); return; }
+
+      const btn = document.getElementById('btn-save-contrib');
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      await addContribution(contribGoalId, {
+        amount,
+        date: document.getElementById('c-date').value || todayISO(),
+        notes: document.getElementById('c-notes').value.trim(),
+      });
+      btn.disabled = false; btn.textContent = 'Registrar';
+      bsContribModal.hide();
+      load();
+    }
+
+    async function confirmDelete() {
+      const btn = document.getElementById('btn-confirm-delete');
+      btn.disabled = true; btn.textContent = 'Excluindo…';
+      await deleteGoal(deletingId);
+      btn.disabled = false; btn.textContent = 'Excluir';
+      bsDeleteModal.hide();
+      load();
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

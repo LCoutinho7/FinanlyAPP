@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanly</title>
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="text-center">
+      <div class="auth-logo mb-3">Finanly</div>
+      <div class="skeleton" style="height:4px;width:120px;border-radius:2px;margin: 0 auto;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { getSession } from '/src/services/auth.service.js';
+
+    const { session } = await getSession();
+    window.location.replace(
+      session ? '/src/pages/dashboard/index.html' : '/src/pages/auth/login.html'
+    );
+  </script>
+</body>
+</html>

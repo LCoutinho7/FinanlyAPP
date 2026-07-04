@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Finanly</title>
+
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body>
+
+<div id="app">
+  <main class="main-content">
+
+    <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle" id="cycle-label">Carregando ciclo atual…</p>
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <span id="user-greeting" class="text-muted small"></span>
+      </div>
+    </div>
+
+    <!-- Indicadores principais -->
+    <div class="indicators-grid" id="indicators-grid">
+      <div class="card indicator-card"><div class="indicator-label">Saldo atual</div><div class="skeleton" style="height:28px;width:120px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Receitas do ciclo</div><div class="skeleton" style="height:28px;width:100px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Despesas do ciclo</div><div class="skeleton" style="height:28px;width:100px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Economia</div><div class="skeleton" style="height:28px;width:80px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Taxa de poupança</div><div class="skeleton" style="height:28px;width:60px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Total investido</div><div class="skeleton" style="height:28px;width:110px;margin-top:4px;"></div></div>
+      <div class="card indicator-card"><div class="indicator-label">Patrimônio líquido</div><div class="skeleton" style="height:28px;width:120px;margin-top:4px;"></div></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="h6 mb-0 fw-semibold">Despesas por categoria</h2>
+          </div>
+          <div id="expenses-chart-container" style="position:relative; height: 220px;">
+            <canvas id="expenses-chart"></canvas>
+            <div id="expenses-chart-empty" class="empty-state d-none" style="height:220px;">
+              <i class="bi bi-pie-chart empty-state-icon"></i>
+              <p class="empty-state-title">Sem despesas no ciclo</p>
+              <p class="small">Adicione despesas para visualizar a distribuição.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Parcelamentos ativos</h2>
+            <a href="/src/pages/installments/index.html" class="small">Ver todos</a>
+          </div>
+          <div id="installments-list">
+            <div class="skeleton mb-2" style="height:48px;border-radius:6px;"></div>
+            <div class="skeleton mb-2" style="height:48px;border-radius:6px;"></div>
+            <div class="skeleton" style="height:48px;border-radius:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Próximas cobranças</h2>
+            <a href="/src/pages/subscriptions/index.html" class="small">Ver todas</a>
+          </div>
+          <div id="subscriptions-list">
+            <div class="skeleton mb-2" style="height:40px;border-radius:6px;"></div>
+            <div class="skeleton mb-2" style="height:40px;border-radius:6px;"></div>
+            <div class="skeleton" style="height:40px;border-radius:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Metas financeiras</h2>
+            <a href="/src/pages/goals/index.html" class="small">Ver todas</a>
+          </div>
+          <div id="goals-list">
+            <div class="skeleton mb-2" style="height:56px;border-radius:6px;"></div>
+            <div class="skeleton mb-2" style="height:56px;border-radius:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="/vendor/chartjs/chart.min.js"></script>
+
+<script type="module">
+  import { requireAuth } from '/src/router/route-guard.js';
+  import { initSidebar } from '/src/components/sidebar/sidebar.js';
+  import { loadDashboard } from '/src/services/dashboard.service.js';
+  import { formatCurrency, formatPercent } from '/src/utils/formatters.js';
+
+  // ---- Funções de renderização (definidas antes do init para hoisting seguro) ----
+
+  function indicator(label, value, sub, valueClass = '') {
+    return `
+      <div class="card indicator-card">
+        <div class="indicator-label">${label}</div>
+        <div class="indicator-value ${valueClass}">${value}</div>
+        ${sub ? `<div class="indicator-sub">${sub}</div>` : ''}
+      </div>`;
+  }
+
+  function renderIndicators({ balance, cycleIncome, cycleExpense, cycleSavings, savingsRate, totalInvested, netWorth }) {
+    document.getElementById('indicators-grid').innerHTML = `
+      ${indicator('Saldo atual',        formatCurrency(balance),       '', balance >= 0 ? '' : 'money-negative')}
+      ${indicator('Receitas do ciclo',  formatCurrency(cycleIncome),   '', 'money-positive')}
+      ${indicator('Despesas do ciclo',  formatCurrency(cycleExpense),  '', cycleExpense > 0 ? 'money-negative' : '')}
+      ${indicator('Economia',           formatCurrency(cycleSavings),  '', cycleSavings >= 0 ? 'money-positive' : 'money-negative')}
+      ${indicator('Taxa de poupança',   formatPercent(savingsRate),    '', savingsRate >= 0 ? 'money-positive' : 'money-negative')}
+      ${indicator('Total investido',    formatCurrency(totalInvested), '')}
+      ${indicator('Patrimônio líquido', formatCurrency(netWorth),      '', netWorth >= 0 ? '' : 'money-negative')}
+    `;
+  }
+
+  function renderExpensesChart(categories) {
+    const empty  = document.getElementById('expenses-chart-empty');
+    const canvas = document.getElementById('expenses-chart');
+
+    if (!categories || categories.length === 0) {
+      canvas.classList.add('d-none');
+      empty.classList.remove('d-none');
+      return;
+    }
+
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: categories.map(c => c.name),
+        datasets: [{
+          data: categories.map(c => c.total),
+          backgroundColor: categories.map(c => c.color || '#94a3b8'),
+          borderWidth: 0,
+          hoverOffset: 6,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: { boxWidth: 10, padding: 14, font: { size: 12 }, color: '#71717A' },
+          },
+          tooltip: {
+            callbacks: { label: (ctx) => ` ${formatCurrency(ctx.parsed)}` },
+          },
+        },
+      },
+    });
+  }
+
+  function renderInstallments(installments) {
+    const el = document.getElementById('installments-list');
+    if (!installments?.length) {
+      el.innerHTML = `<div class="empty-state" style="padding:32px 0">
+        <i class="bi bi-credit-card empty-state-icon"></i>
+        <p class="empty-state-title">Nenhum parcelamento ativo</p>
+      </div>`;
+      return;
+    }
+    el.innerHTML = installments.slice(0, 5).map(inst => `
+      <div class="d-flex align-items-center justify-content-between py-2" style="border-bottom:1px solid var(--color-border);">
+        <div>
+          <div class="fw-medium" style="font-size:13px;">${inst.description}</div>
+          <div class="text-muted" style="font-size:12px;">${inst.paid}/${inst.total} parcelas · ${formatCurrency(inst.monthlyAmount)}/mês</div>
+        </div>
+        <div style="width:60px;">
+          <div class="progress" style="height:4px;border-radius:2px;">
+            <div class="progress-bar" style="width:${inst.progress}%;background:var(--color-accent);"></div>
+          </div>
+          <div class="text-muted text-end mt-1" style="font-size:11px;">${inst.progress}%</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderSubscriptions(subs) {
+    const el = document.getElementById('subscriptions-list');
+    if (!subs?.length) {
+      el.innerHTML = `<div class="empty-state" style="padding:28px 0">
+        <i class="bi bi-arrow-repeat empty-state-icon"></i>
+        <p class="empty-state-title">Nenhuma assinatura</p>
+      </div>`;
+      return;
+    }
+    el.innerHTML = subs.slice(0, 5).map(sub => `
+      <div class="d-flex align-items-center justify-content-between py-2" style="border-bottom:1px solid var(--color-border);">
+        <span style="font-size:13px;">${sub.name}</span>
+        <div class="text-end">
+          <div class="money" style="font-size:13px;">${formatCurrency(sub.amount)}</div>
+          <div class="text-muted" style="font-size:11px;">dia ${sub.billing_day}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderGoals(goals) {
+    const el = document.getElementById('goals-list');
+    if (!goals?.length) {
+      el.innerHTML = `<div class="empty-state" style="padding:28px 0">
+        <i class="bi bi-bullseye empty-state-icon"></i>
+        <p class="empty-state-title">Nenhuma meta cadastrada</p>
+      </div>`;
+      return;
+    }
+    el.innerHTML = goals.slice(0, 4).map(goal => {
+      const pct = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
+      return `
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-baseline mb-1">
+            <span style="font-size:13px;font-weight:500;">${goal.name}</span>
+            <span class="text-muted" style="font-size:11px;">${pct}%</span>
+          </div>
+          <div class="progress" style="height:6px;border-radius:3px;">
+            <div class="progress-bar" style="width:${pct}%;background:var(--color-accent);border-radius:3px;"></div>
+          </div>
+          <div class="d-flex justify-content-between mt-1">
+            <span class="text-muted" style="font-size:11px;">${formatCurrency(goal.current_amount)}</span>
+            <span class="text-muted" style="font-size:11px;">${formatCurrency(goal.target_amount)}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---- Init: tudo dentro de uma função async para evitar return ilegal no nível do módulo ----
+  async function init() {
+    const user = await requireAuth();
+    initSidebar();
+
+    const greeting = document.getElementById('user-greeting');
+    if (greeting && user?.user_metadata?.full_name) {
+      greeting.textContent = `Olá, ${user.user_metadata.full_name.split(' ')[0]}`;
+    }
+
+    const { data, error } = await loadDashboard(user.id);
+
+    if (error) {
+      document.getElementById('indicators-grid').innerHTML = `
+        <div class="card p-4 text-center text-muted" style="grid-column:1/-1">
+          <i class="bi bi-exclamation-circle d-block mb-2" style="font-size:24px;"></i>
+          Não foi possível carregar os dados.
+          <a href="#" onclick="location.reload()">Tentar novamente</a>
+        </div>`;
+      return;
+    }
+
+    renderIndicators(data);
+    renderExpensesChart(data.expensesByCategory);
+    renderInstallments(data.activeInstallments);
+    renderSubscriptions(data.upcomingSubscriptions);
+    renderGoals(data.goals);
+    document.getElementById('cycle-label').textContent = data.cycleLabel;
+  }
+
+  init();
+</script>
+</body>
+</html>

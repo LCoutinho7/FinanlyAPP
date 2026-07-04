@@ -1,0 +1,241 @@
+/* ============================================================================
+   pages/transactions/transactions.css
+   ============================================================================
+   Estilos da tela de Receitas & Despesas.
+   Usa prefixo .txn- para nunca vazar para o resto do app.
+   ============================================================================ */
+
+/* ---- Abas (tabs) ---- */
+.txn-tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  width: fit-content;
+  margin-bottom: var(--space-5);
+}
+
+.txn-tab {
+  padding: 7px 20px;
+  border-radius: calc(var(--radius-md) - 2px);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  transition: background 0.14s, color 0.14s;
+}
+
+.txn-tab.active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Barra de ações (filtros + botão novo) ---- */
+.txn-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.txn-toolbar .txn-search {
+  flex: 1;
+  min-width: 180px;
+  max-width: 280px;
+}
+
+.txn-toolbar .txn-filters {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.txn-toolbar .txn-actions {
+  margin-left: auto;
+}
+
+/* ---- Resumo do período ---- */
+.txn-summary {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.txn-summary-item {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.txn-summary-item strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+/* ---- Tabela ---- */
+.txn-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.txn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.txn-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.txn-table td {
+  padding: 11px var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.txn-table tr:last-child td {
+  border-bottom: none;
+}
+
+.txn-table tbody tr {
+  transition: background 0.1s;
+}
+
+.txn-table tbody tr:hover {
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.txn-desc {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.txn-notes {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 1px;
+}
+
+.txn-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.txn-amount-income { color: var(--color-accent); }
+.txn-amount-expense { color: var(--color-danger); }
+
+.txn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.txn-recurring-badge {
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.txn-row-actions {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.txn-table tbody tr:hover .txn-row-actions {
+  opacity: 1;
+}
+
+.txn-action-btn {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  transition: all 0.12s;
+}
+
+.txn-action-btn:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.txn-action-btn.delete:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* ---- Modal ---- */
+.txn-modal .modal-content {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 32px rgba(24,24,27,0.12);
+}
+
+.txn-modal .modal-header {
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5);
+}
+
+.txn-modal .modal-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.txn-modal .modal-body {
+  padding: var(--space-5);
+}
+
+.txn-modal .modal-footer {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) var(--space-5);
+}
+
+/* ---- Responsividade ---- */
+@media (max-width: 600px) {
+  .txn-table th.hide-mobile,
+  .txn-table td.hide-mobile {
+    display: none;
+  }
+
+  .txn-toolbar .txn-search {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .txn-row-actions {
+    opacity: 1; /* sempre visível no mobile */
+  }
+}

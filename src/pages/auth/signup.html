@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Criar conta — Finanly</title>
+
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body>
+
+  <div class="auth-shell">
+    <div class="auth-card card p-4">
+      <div class="auth-logo mb-3">Finanly</div>
+      <p class="auth-subtitle">Crie sua conta para começar a organizar suas finanças.</p>
+
+      <div id="error-box" class="auth-error d-none" role="alert"></div>
+      <div id="success-box" class="d-none" role="status">
+        <div class="text-center py-3">
+          <i class="bi bi-envelope-check" style="font-size: 32px; color: var(--color-accent);"></i>
+          <p class="mt-3 mb-1 fw-semibold">Quase lá!</p>
+          <p class="text-muted small mb-3">
+            Enviamos um link de confirmação para o seu e-mail. Clique nele para ativar sua conta.
+          </p>
+          <a href="login.html" class="btn btn-finanly-primary w-100">Ir para o login</a>
+        </div>
+      </div>
+
+      <form id="signup-form" novalidate>
+        <div class="mb-3">
+          <label for="full-name" class="form-label">Nome completo</label>
+          <input type="text" class="form-control" id="full-name" required autocomplete="name" />
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="email" required autocomplete="email" />
+        </div>
+
+        <div class="mb-3">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" class="form-control" id="password" required minlength="6" autocomplete="new-password" />
+          <div class="form-text">Mínimo de 6 caracteres.</div>
+        </div>
+
+        <div class="mb-4">
+          <label for="password-confirm" class="form-label">Confirmar senha</label>
+          <input type="password" class="form-control" id="password-confirm" required minlength="6" autocomplete="new-password" />
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-finanly-primary w-100">
+          Criar conta
+        </button>
+      </form>
+
+      <div id="login-link" class="auth-footer-link">
+        Já tem conta? <a href="login.html">Entrar</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { signUp } from '/src/services/auth.service.js';
+    import { redirectIfAuthenticated } from '/src/router/route-guard.js';
+
+    redirectIfAuthenticated();
+
+    const form = document.getElementById('signup-form');
+    const errorBox = document.getElementById('error-box');
+    const successBox = document.getElementById('success-box');
+    const loginLink = document.getElementById('login-link');
+    const submitBtn = document.getElementById('submit-btn');
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove('d-none');
+    }
+
+    function hideError() {
+      errorBox.classList.add('d-none');
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.textContent = isLoading ? 'Criando conta...' : 'Criar conta';
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideError();
+
+      const fullName = document.getElementById('full-name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const passwordConfirm = document.getElementById('password-confirm').value;
+
+      if (password !== passwordConfirm) {
+        showError('As senhas não coincidem.');
+        return;
+      }
+
+      if (password.length < 6) {
+        showError('A senha deve ter no mínimo 6 caracteres.');
+        return;
+      }
+
+      setLoading(true);
+      const { error } = await signUp(email, password, fullName);
+      setLoading(false);
+
+      if (error) {
+        showError(error);
+        return;
+      }
+
+      // Sucesso: mostra a tela de "confirme seu e-mail" em vez do formulário.
+      form.classList.add('d-none');
+      loginLink.classList.add('d-none');
+      successBox.classList.remove('d-none');
+    });
+  </script>
+</body>
+</html>

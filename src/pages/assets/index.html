@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patrimônio — Finanly</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .asset-summary { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
+    .asset-summary-card { flex: 1; min-width: 160px; }
+    .asset-group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); padding: var(--space-3) var(--space-4); background: var(--color-bg); border-bottom: 1px solid var(--color-border); display: flex; justify-content: space-between; }
+    .asset-row { display: flex; align-items: center; gap: var(--space-3); padding: 12px var(--space-4); border-bottom: 1px solid var(--color-border); }
+    .asset-row:last-child { border-bottom: none; }
+    .asset-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--color-bg); border: 1px solid var(--color-border); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .asset-name { font-weight: 500; font-size: 14px; flex: 1; }
+    .asset-notes { font-size: 12px; color: var(--color-text-muted); }
+    .asset-value { font-family: var(--font-mono); font-weight: 600; font-size: 14px; white-space: nowrap; }
+    .asset-row-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.12s; }
+    .asset-row:hover .asset-row-actions { opacity: 1; }
+    @media (max-width: 600px) { .asset-row-actions { opacity: 1; } }
+  </style>
+</head>
+<body>
+<div id="app">
+  <main class="main-content">
+    <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="page-title">Patrimônio</h1>
+        <p class="page-subtitle">Visão consolidada dos seus ativos e patrimônio líquido.</p>
+      </div>
+      <button id="btn-new" class="btn btn-finanly-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Novo ativo
+      </button>
+    </div>
+
+    <div class="asset-summary" id="asset-summary"></div>
+    <div class="card" id="asset-list"></div>
+  </main>
+</div>
+
+<!-- Modal criar/editar -->
+<div class="modal fade txn-modal" id="asset-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="asset-modal-title">Novo ativo</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="asset-modal-error" class="auth-error d-none mb-3"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Nome <span class="text-danger">*</span></label>
+            <input type="text" id="f-name" class="form-control" placeholder="Ex: Nubank, XP CDB 120%" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Tipo <span class="text-danger">*</span></label>
+            <select id="f-type" class="form-select">
+              <option value="checking_account">Conta corrente</option>
+              <option value="savings">Poupança</option>
+              <option value="cdb">CDB</option>
+              <option value="treasury">Tesouro Direto</option>
+              <option value="stocks">Ações</option>
+              <option value="etf">ETF</option>
+              <option value="crypto">Cripto</option>
+              <option value="fgts">FGTS</option>
+              <option value="other">Outros</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Valor atual <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-value" class="form-control" min="0" step="0.01" />
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Observação</label>
+            <input type="text" id="f-notes" class="form-control" placeholder="Opcional" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save-asset" class="btn btn-sm btn-finanly-primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal exclusão -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-trash3 mb-3 d-block" style="font-size:28px;color:var(--color-danger);"></i>
+        <p class="fw-semibold mb-1">Excluir ativo?</p>
+        <p class="text-muted small mb-4">Esta ação não pode ser desfeita.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-danger" id="btn-confirm-delete">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import { requireAuth } from '/src/router/route-guard.js';
+  import { initSidebar } from '/src/components/sidebar/sidebar.js';
+  import { formatCurrency } from '/src/utils/formatters.js';
+  import { listAssets, createAsset, updateAsset, deleteAsset, ASSET_TYPE_LABELS, ASSET_TYPE_ICONS } from '/src/services/asset.service.js';
+
+  async function init() {
+    await requireAuth();
+    initSidebar();
+
+    let assets = [];
+    let editingId = null;
+    let deletingId = null;
+
+    const bsModal       = new bootstrap.Modal(document.getElementById('asset-modal'));
+    const bsDeleteModal = new bootstrap.Modal(document.getElementById('delete-modal'));
+
+    document.getElementById('btn-new').addEventListener('click', () => openModal(null));
+    document.getElementById('btn-save-asset').addEventListener('click', save);
+    document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
+
+    await load();
+
+    async function load() {
+      document.getElementById('asset-list').innerHTML = `<div class="p-4"><div class="skeleton" style="height:48px;border-radius:6px;margin-bottom:8px;"></div><div class="skeleton" style="height:48px;border-radius:6px;"></div></div>`;
+      const { data } = await listAssets();
+      assets = data;
+      render();
+    }
+
+    function render() {
+      const total = assets.reduce((s, a) => s + Number(a.current_value), 0);
+
+      // Cards de resumo
+      const byType = {};
+      assets.forEach(a => {
+        if (!byType[a.asset_type]) byType[a.asset_type] = 0;
+        byType[a.asset_type] += Number(a.current_value);
+      });
+
+      document.getElementById('asset-summary').innerHTML = `
+        <div class="card indicator-card asset-summary-card">
+          <div class="indicator-label">Patrimônio total</div>
+          <div class="indicator-value money-positive">${formatCurrency(total)}</div>
+          <div class="indicator-sub">${assets.length} ativo${assets.length !== 1 ? 's' : ''}</div>
+        </div>
+        ${Object.entries(byType).slice(0, 3).map(([type, val]) => `
+          <div class="card indicator-card asset-summary-card">
+            <div class="indicator-label">${ASSET_TYPE_LABELS[type]}</div>
+            <div class="indicator-value">${formatCurrency(val)}</div>
+            <div class="indicator-sub">${((val / total) * 100).toFixed(1)}% do total</div>
+          </div>`).join('')}`;
+
+      if (!assets.length) {
+        document.getElementById('asset-list').innerHTML = `<div class="empty-state py-5">
+          <i class="bi bi-safe empty-state-icon"></i>
+          <p class="empty-state-title">Nenhum ativo cadastrado</p>
+          <p class="small">Adicione suas contas, investimentos e outros ativos.</p>
+        </div>`;
+        return;
+      }
+
+      // Agrupa por tipo
+      const groups = {};
+      assets.forEach(a => {
+        if (!groups[a.asset_type]) groups[a.asset_type] = [];
+        groups[a.asset_type].push(a);
+      });
+
+      document.getElementById('asset-list').innerHTML = Object.entries(groups).map(([type, items]) => {
+        const groupTotal = items.reduce((s, a) => s + Number(a.current_value), 0);
+        return `
+          <div class="asset-group-label">
+            <span><i class="bi ${ASSET_TYPE_ICONS[type]} me-2"></i>${ASSET_TYPE_LABELS[type]}</span>
+            <span class="money">${formatCurrency(groupTotal)}</span>
+          </div>
+          ${items.map(a => `
+            <div class="asset-row">
+              <div class="asset-icon"><i class="bi ${ASSET_TYPE_ICONS[a.asset_type]}"></i></div>
+              <div class="flex-grow-1">
+                <div class="asset-name">${esc(a.name)}</div>
+                ${a.notes ? `<div class="asset-notes">${esc(a.notes)}</div>` : ''}
+              </div>
+              <div class="asset-value">${formatCurrency(Number(a.current_value))}</div>
+              <div class="asset-row-actions">
+                <button class="txn-action-btn edit-btn" data-id="${a.id}" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="txn-action-btn delete delete-btn" data-id="${a.id}" title="Excluir"><i class="bi bi-trash3"></i></button>
+              </div>
+            </div>`).join('')}`;
+      }).join('');
+
+      document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => openModal(assets.find(a => a.id === btn.dataset.id))));
+      document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', () => { deletingId = btn.dataset.id; bsDeleteModal.show(); }));
+    }
+
+    function openModal(asset) {
+      editingId = asset?.id ?? null;
+      document.getElementById('asset-modal-title').textContent = editingId ? 'Editar ativo' : 'Novo ativo';
+      document.getElementById('f-name').value  = asset?.name ?? '';
+      document.getElementById('f-type').value  = asset?.asset_type ?? 'checking_account';
+      document.getElementById('f-value').value = asset?.current_value ?? '';
+      document.getElementById('f-notes').value = asset?.notes ?? '';
+      document.getElementById('asset-modal-error').classList.add('d-none');
+      bsModal.show();
+    }
+
+    async function save() {
+      const name  = document.getElementById('f-name').value.trim();
+      const value = parseFloat(document.getElementById('f-value').value);
+      const errBox = document.getElementById('asset-modal-error');
+      if (!name) { errBox.textContent = 'Informe o nome.'; errBox.classList.remove('d-none'); return; }
+      if (isNaN(value) || value < 0) { errBox.textContent = 'Informe um valor válido.'; errBox.classList.remove('d-none'); return; }
+
+      const payload = { name, asset_type: document.getElementById('f-type').value, current_value: value, notes: document.getElementById('f-notes').value.trim() };
+      const btn = document.getElementById('btn-save-asset');
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      editingId ? await updateAsset(editingId, payload) : await createAsset(payload);
+      btn.disabled = false; btn.textContent = 'Salvar';
+      bsModal.hide();
+      load();
+    }
+
+    async function confirmDelete() {
+      const btn = document.getElementById('btn-confirm-delete');
+      btn.disabled = true; btn.textContent = 'Excluindo…';
+      await deleteAsset(deletingId);
+      btn.disabled = false; btn.textContent = 'Excluir';
+      bsDeleteModal.hide();
+      load();
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assinaturas — Finanly</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+    .sub-card { padding: var(--space-4) var(--space-5); display: flex; align-items: center; gap: var(--space-4); }
+    .sub-icon { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--color-accent-soft); color: var(--color-accent); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .sub-icon.inactive { background: var(--color-bg); color: var(--color-text-muted); }
+    .sub-name { font-weight: 600; font-size: 14px; }
+    .sub-meta { font-size: 12px; color: var(--color-text-muted); }
+    .sub-amount { font-family: var(--font-mono); font-weight: 700; font-size: 16px; white-space: nowrap; text-align: right; }
+    .sub-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.12s; margin-left: auto; }
+    .sub-card:hover .sub-actions { opacity: 1; }
+    .sub-inactive { opacity: 0.5; }
+    .sub-canceled-badge { font-size: 11px; background: var(--color-border); color: var(--color-text-muted); padding: 1px 7px; border-radius: 99px; }
+    @media (max-width: 600px) { .sub-actions { opacity: 1; } }
+  </style>
+</head>
+<body>
+<div id="app">
+  <main class="main-content">
+    <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="page-title">Assinaturas</h1>
+        <p class="page-subtitle">Controle serviços com cobrança recorrente.</p>
+      </div>
+      <button id="btn-new" class="btn btn-finanly-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Nova assinatura
+      </button>
+    </div>
+
+    <!-- Resumo -->
+    <div class="d-flex gap-4 flex-wrap mb-5" id="sub-summary"></div>
+
+    <!-- Ativas -->
+    <h2 class="h6 fw-semibold mb-3">Ativas</h2>
+    <div class="sub-grid mb-5" id="sub-active-grid"></div>
+
+    <!-- Canceladas -->
+    <div id="canceled-section" style="display:none;">
+      <h2 class="h6 fw-semibold mb-3 text-muted">Canceladas</h2>
+      <div class="sub-grid" id="sub-canceled-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal criar/editar -->
+<div class="modal fade txn-modal" id="sub-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sub-modal-title">Nova assinatura</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="sub-modal-error" class="auth-error d-none mb-3"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Nome <span class="text-danger">*</span></label>
+            <input type="text" id="f-name" class="form-control" placeholder="Ex: Netflix, Spotify" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Valor <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="number" id="f-amount" class="form-control" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Dia de cobrança <span class="text-danger">*</span></label>
+            <input type="number" id="f-billing-day" class="form-control" min="1" max="31" placeholder="1-31" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Categoria</label>
+            <select id="f-category" class="form-select">
+              <option value="">Sem categoria</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btn-save-sub" class="btn btn-sm btn-finanly-primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cancelar -->
+<div class="modal fade" id="cancel-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-x-circle mb-3 d-block" style="font-size:28px;color:var(--color-warning);"></i>
+        <p class="fw-semibold mb-1">Cancelar assinatura?</p>
+        <p class="text-muted small mb-4">O registro será mantido como cancelado.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Voltar</button>
+          <button class="btn btn-sm btn-warning" id="btn-confirm-cancel">Cancelar assinatura</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal exclusão -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <i class="bi bi-trash3 mb-3 d-block" style="font-size:28px;color:var(--color-danger);"></i>
+        <p class="fw-semibold mb-1">Excluir assinatura?</p>
+        <p class="text-muted small mb-4">Esta ação não pode ser desfeita.</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-danger" id="btn-confirm-delete">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import { requireAuth } from '/src/router/route-guard.js';
+  import { initSidebar } from '/src/components/sidebar/sidebar.js';
+  import { formatCurrency } from '/src/utils/formatters.js';
+  import { getCategories } from '/src/services/transactions.service.js';
+  import { listSubscriptions, createSubscription, updateSubscription, cancelSubscription, deleteSubscription } from '/src/services/subscription.service.js';
+
+  async function init() {
+    await requireAuth();
+    initSidebar();
+
+    let subs = [];
+    let categories = [];
+    let editingId = null;
+    let cancelingId = null;
+    let deletingId = null;
+
+    const bsModal        = new bootstrap.Modal(document.getElementById('sub-modal'));
+    const bsCancelModal  = new bootstrap.Modal(document.getElementById('cancel-modal'));
+    const bsDeleteModal  = new bootstrap.Modal(document.getElementById('delete-modal'));
+
+    document.getElementById('btn-new').addEventListener('click', () => openModal(null));
+    document.getElementById('btn-save-sub').addEventListener('click', save);
+    document.getElementById('btn-confirm-cancel').addEventListener('click', confirmCancel);
+    document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
+
+    const { data: cats } = await getCategories('expense');
+    categories = cats;
+    document.getElementById('f-category').innerHTML = '<option value="">Sem categoria</option>' +
+      categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+    await load();
+
+    async function load() {
+      const { data } = await listSubscriptions();
+      subs = data;
+      render();
+    }
+
+    function render() {
+      const active   = subs.filter(s => s.is_active);
+      const canceled = subs.filter(s => !s.is_active);
+      const totalMonthly = active.reduce((s, sub) => s + Number(sub.amount), 0);
+      const today = new Date().getDate();
+      const nextSub = [...active].sort((a, b) => {
+        const da = a.billing_day >= today ? a.billing_day : a.billing_day + 31;
+        const db = b.billing_day >= today ? b.billing_day : b.billing_day + 31;
+        return da - db;
+      })[0];
+
+      document.getElementById('sub-summary').innerHTML = `
+        <div class="card indicator-card" style="min-width:160px;">
+          <div class="indicator-label">Total mensal</div>
+          <div class="indicator-value money-negative">${formatCurrency(totalMonthly)}</div>
+          <div class="indicator-sub">${active.length} ativa${active.length !== 1 ? 's' : ''}</div>
+        </div>
+        ${nextSub ? `
+        <div class="card indicator-card" style="min-width:160px;">
+          <div class="indicator-label">Próxima cobrança</div>
+          <div class="indicator-value">${esc(nextSub.name)}</div>
+          <div class="indicator-sub">dia ${nextSub.billing_day} · ${formatCurrency(nextSub.amount)}</div>
+        </div>` : ''}`;
+
+      // Grid ativas
+      const activeGrid = document.getElementById('sub-active-grid');
+      if (!active.length) {
+        activeGrid.innerHTML = `<div class="card empty-state py-5" style="grid-column:1/-1">
+          <i class="bi bi-arrow-repeat empty-state-icon"></i>
+          <p class="empty-state-title">Nenhuma assinatura ativa</p>
+        </div>`;
+      } else {
+        activeGrid.innerHTML = active.map(s => renderCard(s)).join('');
+      }
+
+      // Grid canceladas
+      const canceledSection = document.getElementById('canceled-section');
+      if (canceled.length) {
+        canceledSection.style.display = 'block';
+        document.getElementById('sub-canceled-grid').innerHTML = canceled.map(s => renderCard(s)).join('');
+      } else {
+        canceledSection.style.display = 'none';
+      }
+
+      // Eventos
+      document.querySelectorAll('.sub-edit-btn').forEach(btn => btn.addEventListener('click', () => openModal(subs.find(s => s.id === btn.dataset.id))));
+      document.querySelectorAll('.sub-cancel-btn').forEach(btn => btn.addEventListener('click', () => { cancelingId = btn.dataset.id; bsCancelModal.show(); }));
+      document.querySelectorAll('.sub-delete-btn').forEach(btn => btn.addEventListener('click', () => { deletingId = btn.dataset.id; bsDeleteModal.show(); }));
+    }
+
+    function renderCard(sub) {
+      const inactive = !sub.is_active;
+      return `
+        <div class="card sub-card ${inactive ? 'sub-inactive' : ''}">
+          <div class="sub-icon ${inactive ? 'inactive' : ''}">
+            <i class="bi bi-arrow-repeat"></i>
+          </div>
+          <div class="flex-grow-1 min-width-0">
+            <div class="sub-name d-flex align-items-center gap-2">
+              ${esc(sub.name)}
+              ${inactive ? '<span class="sub-canceled-badge">Cancelada</span>' : ''}
+            </div>
+            <div class="sub-meta">
+              Dia ${sub.billing_day}
+              ${sub.categories ? ` · ${esc(sub.categories.name)}` : ''}
+            </div>
+          </div>
+          <div>
+            <div class="sub-amount">${formatCurrency(Number(sub.amount))}</div>
+            <div style="font-size:11px;color:var(--color-text-muted);text-align:right;">/mês</div>
+          </div>
+          <div class="sub-actions flex-column">
+            ${!inactive ? `<button class="txn-action-btn sub-edit-btn" data-id="${sub.id}" title="Editar"><i class="bi bi-pencil"></i></button>` : ''}
+            ${!inactive ? `<button class="txn-action-btn sub-cancel-btn" data-id="${sub.id}" title="Cancelar assinatura"><i class="bi bi-x-circle"></i></button>` : ''}
+            <button class="txn-action-btn delete sub-delete-btn" data-id="${sub.id}" title="Excluir"><i class="bi bi-trash3"></i></button>
+          </div>
+        </div>`;
+    }
+
+    function openModal(sub) {
+      editingId = sub?.id ?? null;
+      document.getElementById('sub-modal-title').textContent = editingId ? 'Editar assinatura' : 'Nova assinatura';
+      document.getElementById('f-name').value        = sub?.name ?? '';
+      document.getElementById('f-amount').value      = sub?.amount ?? '';
+      document.getElementById('f-billing-day').value = sub?.billing_day ?? '';
+      document.getElementById('f-category').value    = sub?.categories?.id ?? '';
+      document.getElementById('sub-modal-error').classList.add('d-none');
+      bsModal.show();
+    }
+
+    async function save() {
+      const name       = document.getElementById('f-name').value.trim();
+      const amount     = parseFloat(document.getElementById('f-amount').value);
+      const billingDay = parseInt(document.getElementById('f-billing-day').value, 10);
+      const errBox     = document.getElementById('sub-modal-error');
+
+      if (!name) { errBox.textContent = 'Informe o nome.'; errBox.classList.remove('d-none'); return; }
+      if (!amount || amount <= 0) { errBox.textContent = 'Informe um valor válido.'; errBox.classList.remove('d-none'); return; }
+      if (!billingDay || billingDay < 1 || billingDay > 31) { errBox.textContent = 'Dia de cobrança deve ser entre 1 e 31.'; errBox.classList.remove('d-none'); return; }
+
+      const payload = { name, amount, billing_day: billingDay, category_id: document.getElementById('f-category').value || null };
+      const btn = document.getElementById('btn-save-sub');
+      btn.disabled = true; btn.textContent = 'Salvando…';
+      editingId ? await updateSubscription(editingId, payload) : await createSubscription(payload);
+      btn.disabled = false; btn.textContent = 'Salvar';
+      bsModal.hide();
+      load();
+    }
+
+    async function confirmCancel() {
+      const btn = document.getElementById('btn-confirm-cancel');
+      btn.disabled = true; btn.textContent = 'Cancelando…';
+      await cancelSubscription(cancelingId);
+      btn.disabled = false; btn.textContent = 'Cancelar assinatura';
+      bsCancelModal.hide();
+      load();
+    }
+
+    async function confirmDelete() {
+      const btn = document.getElementById('btn-confirm-delete');
+      btn.disabled = true; btn.textContent = 'Excluindo…';
+      await deleteSubscription(deletingId);
+      btn.disabled = false; btn.textContent = 'Excluir';
+      bsDeleteModal.hide();
+      load();
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
