@@ -2,12 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/x-icon" href="/src/assets/finanly-icon.png" />
+  <link rel="icon" type="image/x-icon" href="/src/assets/favicon.ico" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard — Finanly</title>
 
   <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css" />
   <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <script src="/src/utils/theme-init.js"></script>
   <link rel="stylesheet" href="/src/styles/app.css" />
 </head>
 <body>
@@ -109,6 +110,12 @@
   import { loadDashboard } from '/src/services/dashboard.service.js';
   import { formatCurrency, formatPercent } from '/src/utils/formatters.js';
 
+  let expensesChart = null;
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
   // ---- Funções de renderização (definidas antes do init para hoisting seguro) ----
 
   function indicator(label, value, sub, valueClass = '') {
@@ -142,13 +149,15 @@
       return;
     }
 
-    new Chart(canvas, {
+    if (expensesChart) expensesChart.destroy();
+
+    expensesChart = new Chart(canvas, {
       type: 'doughnut',
       data: {
         labels: categories.map(c => c.name),
         datasets: [{
           data: categories.map(c => c.total),
-          backgroundColor: categories.map(c => c.color || '#94a3b8'),
+          backgroundColor: categories.map(c => c.color || cssVar('--color-border-strong')),
           borderWidth: 0,
           hoverOffset: 6,
         }],
@@ -160,7 +169,7 @@
         plugins: {
           legend: {
             position: 'right',
-            labels: { boxWidth: 10, padding: 14, font: { size: 12 }, color: '#71717A' },
+            labels: { boxWidth: 10, padding: 14, font: { size: 12 }, color: cssVar('--color-text-muted') },
           },
           tooltip: {
             callbacks: { label: (ctx) => ` ${formatCurrency(ctx.parsed)}` },
@@ -169,6 +178,12 @@
       },
     });
   }
+
+  window.addEventListener('finanly:themechange', () => {
+    if (!expensesChart) return;
+    expensesChart.options.plugins.legend.labels.color = cssVar('--color-text-muted');
+    expensesChart.update();
+  });
 
   function renderInstallments(installments) {
     const el = document.getElementById('installments-list');

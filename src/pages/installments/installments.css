@@ -107,7 +107,7 @@
 }
 .inst-status-complete { background: var(--color-accent-soft); color: var(--color-accent); }
 .inst-status-overdue  { background: var(--color-danger-soft); color: var(--color-danger); }
-.inst-status-active   { background: #EFF6FF; color: #2563EB; }
+.inst-status-active   { background: var(--color-info-soft); color: var(--color-info); }
 
 /* ---- Corpo expansível: lista de parcelas ---- */
 .inst-card-body {

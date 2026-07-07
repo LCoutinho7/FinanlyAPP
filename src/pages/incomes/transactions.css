@@ -155,8 +155,8 @@
 }
 
 .txn-recurring-badge {
-  background: #EFF6FF;
-  color: #2563EB;
+  background: var(--color-info-soft);
+  color: var(--color-info);
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 99px;
@@ -201,7 +201,7 @@
 .txn-modal .modal-content {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 8px 32px rgba(24,24,27,0.12);
+  box-shadow: var(--shadow-modal);
 }
 
 .txn-modal .modal-header {

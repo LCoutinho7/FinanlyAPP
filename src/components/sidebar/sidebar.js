@@ -12,6 +12,7 @@
 // ============================================================================
 
 import { signOut } from '../../services/auth.service.js';
+import { getCurrentTheme, syncThemeWithSystemPreference, toggleTheme } from '../../utils/theme.js';
 
 const NAV_ITEMS = [
   { href: '/src/pages/dashboard/index.html',     icon: 'bi-house',           label: 'Dashboard' },
@@ -25,6 +26,8 @@ const NAV_ITEMS = [
 
 function buildSidebarHTML() {
   const currentPath = window.location.pathname;
+  const currentTheme = getCurrentTheme();
+  const isDark = currentTheme === 'dark';
 
   const navLinks = NAV_ITEMS.map(({ href, icon, label }) => {
     const isActive = currentPath === href || currentPath.startsWith(href.replace('/index.html', ''));
@@ -49,6 +52,10 @@ function buildSidebarHTML() {
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" class="sidebar-link theme-toggle" data-theme-toggle aria-pressed="${isDark}" aria-label="Alternar modo escuro">
+          <i class="bi ${isDark ? 'bi-sun' : 'bi-moon'} sidebar-link-icon" data-theme-toggle-icon></i>
+          <span class="sidebar-link-label" data-theme-toggle-label>${isDark ? 'Modo claro' : 'Modo escuro'}</span>
+        </button>
         <a href="/src/pages/settings/index.html" class="sidebar-link${window.location.pathname.includes('/settings/') ? ' active' : ''}">
           <i class="bi bi-gear sidebar-link-icon"></i>
           <span class="sidebar-link-label">Configurações</span>
@@ -65,12 +72,18 @@ function buildSidebarHTML() {
 }
 
 function buildTopbarHTML() {
+  const currentTheme = getCurrentTheme();
+  const isDark = currentTheme === 'dark';
+
   return `
     <header class="topbar d-lg-none">
       <button id="sidebar-open" class="topbar-menu-btn" aria-label="Abrir menu">
         <i class="bi bi-list"></i>
       </button>
       <span class="topbar-logo">Finanly</span>
+      <button type="button" class="topbar-theme-btn" data-theme-toggle aria-pressed="${isDark}" aria-label="Alternar modo escuro">
+        <i class="bi ${isDark ? 'bi-sun' : 'bi-moon'}" data-theme-toggle-icon></i>
+      </button>
     </header>
   `;
 }
@@ -82,6 +95,34 @@ function buildOfflineBannerHTML() {
 }
 
 function attachEvents() {
+  function updateThemeToggleUI(theme) {
+    const isDark = theme === 'dark';
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(isDark));
+      button.setAttribute('aria-label', isDark ? 'Alternar para modo claro' : 'Alternar para modo escuro');
+    });
+
+    document.querySelectorAll('[data-theme-toggle-icon]').forEach((icon) => {
+      icon.classList.toggle('bi-moon', !isDark);
+      icon.classList.toggle('bi-sun', isDark);
+    });
+
+    document.querySelectorAll('[data-theme-toggle-label]').forEach((label) => {
+      label.textContent = isDark ? 'Modo claro' : 'Modo escuro';
+    });
+  }
+
+  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => updateThemeToggleUI(toggleTheme()));
+  });
+
+  window.addEventListener('finanly:themechange', (event) => {
+    updateThemeToggleUI(event.detail.theme);
+  });
+
+  updateThemeToggleUI(getCurrentTheme());
+
   // Mobile: abrir sidebar
   document.getElementById('sidebar-open')?.addEventListener('click', () => {
     document.getElementById('sidebar').classList.add('open');
@@ -123,6 +164,8 @@ function closeSidebar() {
  * Chamar no topo de cada página interna, após requireAuth().
  */
 export function initSidebar() {
+  syncThemeWithSystemPreference();
+
   // Wrapper raiz esperado no HTML da página: <div id="app"></div>
   const app = document.getElementById('app');
   if (!app) {
